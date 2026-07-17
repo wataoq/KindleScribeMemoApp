@@ -1,0 +1,17 @@
+# books/{year}-{author}-{slug}/meta.yaml のテンプレート。
+# 新規の本を ingest するとき、このファイルをコピーして値を埋める。
+# このファイル自体は books/_template/ に置き、ディレクトリ命名の見本として残す。
+
+book_id: B01                # 本ID。見出しID `{本ID}-{種別}{連番}` に使う。連番は books/ 作成順。
+title: ""                   # 書名
+author: ""                  # 著者名
+year: null                  # 出版年（原著 or 読んでいる版の年）
+translator: ""              # 翻訳者（あれば）
+isbn_or_asin: ""            # ISBN または Kindle ASIN（わかれば）
+status: reading              # reading | read | paused | abandoned
+started_at: null            # 読み始めた日 (YYYY-MM-DD)
+finished_at: null           # 読み終えた日 (YYYY-MM-DD)
+tags: []                    # concepts/_vocabulary.md の slug を使う
+source:                     # メモの取り込み元
+  highlights: kindle_app     # kindle_app | read_amazon_notebook
+  handwritten: scribe_ocr_email  # 手書きメモがあれば scribe_ocr_email
