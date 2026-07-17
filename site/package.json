@@ -1,0 +1,12 @@
+{
+  "name": "reading-notes-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "marked": "^13.0.0"
+  }
+}

@@ -55,6 +55,13 @@ reading-notes/
 │   └── {name}.md                  # 例: bataille.md, simondon.md
 ├── synthesis/                     # 月次統合ドキュメント
 │   └── {YYYY-MM}.md
+├── site/                          # 閲覧専用サイトのビルドスクリプト（詳細は 8 章）
+│   ├── build.mjs
+│   ├── package.json
+│   └── styles.css
+├── .github/
+│   └── workflows/
+│       └── deploy-site.yml        # push 時に site/ をビルドして GitHub Pages へデプロイ
 └── .claude/
     └── commands/
         ├── ingest.md              # 貼り付けテキストの分類・保存
@@ -68,6 +75,7 @@ reading-notes/
 - すべての Markdown に YAML frontmatter（`book`, `date`, `tags`, `status`）を付ける。
 - 1 見出し = 1 アイデア（Zettelkasten の 1 メモ 1 アイデア原則）。見出し ID は `## [B01-Q03]` のように `{本ID}-{種別}{連番}` で一意化し、concepts/ からの逆参照に使う。
 - 引用は必ず `> ` ブロック + 位置番号（Kindle の location）。自分の言葉と混ざらないようにする。
+- 他のメモを参照する際は、素の ID ではなく `[{本ID}-{種別}{連番}](相対パス)` の Markdown リンク形式で書く。相対パスの正確さより、リンクテキストが見出しIDと完全一致していることを優先する（8章の閲覧サイトが ID をもとに正しいリンクへ自動的に解決するため）。
 
 ---
 
@@ -124,6 +132,8 @@ reading-notes/
 - 概念タグは日本語・英語併記の統制語彙（`concepts/_vocabulary.md` で管理）。表記ゆれを作らない。
 - ギャップチェックでの補足情報（対抗理論・関連思想家）は、確度が低い場合その旨を明示する。もっともらしい捏造をしない。
 - commit は各コマンドの最後に必ず行う。スマホセッションは途切れやすいため、処理は小さく完結させる。
+- 他のメモを参照する際は `[{ID}](相対パス)` の Markdown リンク形式で書く（8章の閲覧サイトの自動リンク解決のため）。
+- `site/` 配下と `.github/workflows/deploy-site.yml` はビルド用のコードであり、各コマンドが書き込む対象ではない。push すると自動でビルド・デプロイされる。
 
 ---
 
@@ -147,9 +157,55 @@ reading-notes/
 
 ---
 
-## 8. 初期セットアップ手順（Claude Code への最初の指示）
+## 8. 閲覧専用サイト
+
+書き込み（分類・命名・リンク・インデックス更新）は引き続き Claude Code のコマンド経由でのみ行う。
+`site/` はその結果を **読みやすく閲覧するためだけ** の層で、`books/` `concepts/` `thinkers/`
+`synthesis/` の Markdown を直接の情報源として毎回ゼロから生成する（サイト自体は状態を持たない）。
+
+### 構成
+
+- `site/build.mjs` — Node.js（依存: `marked`, `js-yaml` のみ）のビルドスクリプト。
+  `books/*/meta.yaml` と `quotes.md` / `thoughts.md` / `questions.md` の
+  `## [{ID}]` 見出しごとのエントリ、`concepts/*.md` / `thinkers/*.md` /
+  `synthesis/*.md` の YAML frontmatter + 本文を読み込み、`site/dist/` に
+  静的 HTML を出力する。
+- `site/styles.css` — ライト/ダーク自動切り替え対応の最小限のスタイル。
+- `.github/workflows/deploy-site.yml` — `books/` `concepts/` `thinkers/`
+  `synthesis/` `site/` のいずれかが変更されて `main` に push されたときに
+  自動でビルドし、GitHub Pages（Actions デプロイ方式）へ公開する。
+
+### リンク解決の方針
+
+概念ファイル・思想家ファイル・統合ドキュメントの本文には `[{ID}](相対パス)` の形で
+`books/` 内のメモを参照する箇所が出てくるが、複数の場所から生成される Markdown の
+相対パスを常に正確に保つのは煩雑なので、**リンクテキストが見出しID
+（`{本ID}-{種別}{連番}`）と完全一致してさえいれば、ビルド時にそのIDから
+サイト内の正しいURLへ自動的に張り替える**。各コマンドは相対パスの厳密さより
+IDの一致を優先すればよい。
+
+### 初回セットアップ（GitHub 側の一度きりの操作）
+
+1. リポジトリの Settings → Pages → Build and deployment の Source を
+   **GitHub Actions** に設定する。
+2. `main` ブランチに push すると `deploy-site.yml` が走り、
+   `https://{ユーザー名}.github.io/{リポジトリ名}/` で閲覧できるようになる。
+3. リポジトリ名を変えた場合は `site/build.mjs` 冒頭の `SITE_BASE`
+   （デフォルト `/KindleScribeMemoApp/`）を実際のリポジトリ名に合わせる。
+
+### 運用上の位置づけ
+
+- サイトは**閲覧専用**。編集や新規メモの追加はスマホから Claude Code の
+  コマンド経由でのみ行い、サイト側にフォームや編集機能は持たせない。
+- `site/dist/` はビルド成果物なのでコミットしない（`.gitignore` 済み）。
+  デプロイのたびに GitHub Actions がゼロから再生成する。
+
+---
+
+## 9. 初期セットアップ手順（Claude Code への最初の指示）
 
 1. この設計書をリポジトリ直下に置く
 2. 「この設計書に従って、リポジトリ構造・CLAUDE.md・4つのコマンドファイルを作成して」と指示
 3. 最初の 1 冊分のエクスポートテキストで `/ingest` を試し、分類精度と ID 規約を調整
 4. 2〜3 冊溜まった時点で `/synthesize` を初回実行し、ギャップチェックの粒度を調整
+5. 8章の手順に従って GitHub Pages を有効化し、閲覧専用サイトを公開する

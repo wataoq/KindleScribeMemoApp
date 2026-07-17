@@ -33,6 +33,13 @@ Claude Code が構造化・統合していく「読書メモ体系化システ�
 │   └── {name}.md
 ├── synthesis/                     # 月次統合ドキュメント
 │   └── {YYYY-MM}.md
+├── site/                          # 閲覧専用サイトのビルドスクリプト（Claude Codeは書き込まない）
+│   ├── build.mjs
+│   ├── package.json
+│   └── styles.css
+├── .github/
+│   └── workflows/
+│       └── deploy-site.yml        # push 時に site/ をビルドして GitHub Pages へデプロイ
 └── .claude/
     └── commands/
         ├── ingest.md
@@ -54,6 +61,9 @@ Claude Code が構造化・統合していく「読書メモ体系化システ�
    - 見出し ID は `## [B01-Q03]` のように `{本ID}-{種別}{連番}` で一意化する。
      種別は `Q`(quotes) / `T`(thoughts) / `X`(questions) を使う。
    - concepts/ からの逆参照はこの見出し ID を使う。
+   - 他のメモを参照する箇所は必ず `[{本ID}-{種別}{連番}](相対パス)` の Markdown
+     リンク形式で書く。相対パスの正確さより、リンクテキストが見出しIDと完全一致
+     していることを優先する（閲覧サイトが ID をもとにリンクを自動解決するため）。
 
 3. **YAML frontmatter を必ず付ける。**
    - フィールドは `book`, `date`, `tags`, `status` を基本とする。
@@ -80,6 +90,12 @@ Claude Code が構造化・統合していく「読書メモ体系化システ�
 8. **commit は各コマンドの最後に必ず行う。**
    - スマホセッションは途切れやすいため、1 回の処理は小さく完結させる。
    - コミットメッセージは各コマンドファイルの指定フォーマットに従う。
+
+9. **`site/` と `.github/workflows/deploy-site.yml` は書き込み対象外。**
+   - これらはビルド用のコードで、`books/` 等の Markdown から毎回生成される
+     閲覧専用サイトの実装。各コマンドが編集する必要はない。
+   - `main` に push すると GitHub Actions が自動でビルド・デプロイする
+     （詳細は `DESIGN.md` 8章）。
 
 ## コマンド一覧
 
